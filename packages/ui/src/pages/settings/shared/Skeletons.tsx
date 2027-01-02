@@ -12,7 +12,7 @@ interface SkeletonProps {
 
 const places = (count: number): number[] => Array.from({ length: count }, (_, index) => index);
 
-/** Rows of a card list, e.g. `<ItemList />`. */
+/** Rows of a card list, e.g. `SkillEditor`. */
 export function ListSkeleton(props: SkeletonProps): JSX.Element {
   const t = usePrimitiveTranslate();
   return (

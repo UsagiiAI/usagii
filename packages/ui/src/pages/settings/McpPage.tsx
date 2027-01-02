@@ -134,6 +134,15 @@ export function McpPage(props: { readonly openLink: (url: string) => unknown }):
                 onOpen={(server) => setView({ server })}
                 onSwitch={(id, on) => api.setOn(id, on)}
               />
+              <div class="sr-only">
+                <For each={own()} keyed={(server) => server.id}>
+                  {(server) => (
+                    <span role="status">
+                      {`${server().name}: ${statusOf(t, server(), api.isOn(server().id)).text}`}
+                    </span>
+                  )}
+                </For>
+              </div>
             </Show>
             <Show when={api.ready() && own().length === 0}>
               <DashedAddButton

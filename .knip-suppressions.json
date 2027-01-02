@@ -85,11 +85,6 @@
         "packages/engine/src/db/thread-projections.ts": {}
       }
     },
-    "packages/engine/src/genui/catalog-compiler.ts": {
-      "exports": {
-        "buildGenUiMcpTools": {}
-      }
-    },
     "packages/engine/src/genui/index.ts": {
       "exports": {
         "GENUI_SEMANTIC_TOOLS": {},
@@ -456,7 +451,6 @@
         "GenUiReferenceChipsProps": {},
         "GenUiResponseBarProps": {},
         "GenUiSecretInputProps": {},
-        "GenUiSkeletonProps": {},
         "GenUiStatRowItem": {},
         "GenUiStatRowProps": {},
         "GenUiStatusCardItem": {},
@@ -631,7 +625,6 @@
       },
       "types": {
         "ActionCardGridProps": {},
-        "ActionCardLeadingAction": {},
         "ActionRowProps": {},
         "ActionRowVariant": {},
         "AttachmentChipOpenProps": {},
