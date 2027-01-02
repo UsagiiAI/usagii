@@ -384,7 +384,8 @@ button.ura-sidebar-empty:focus-visible {
   --ura-scroll-fade-dir: to left;
 }
 
-.ura-gradient-scroll[data-axis="block"] {
+.ura-gradient-scroll[data-axis="block"],
+.ura-sidebar-scroll > .ura-gradient-scroll {
   overflow-x: hidden;
   overflow-y: auto;
   --ura-scroll-fade-dir: to bottom;
@@ -418,7 +419,8 @@ button.ura-sidebar-empty:focus-visible {
     animation-timeline: scroll(self inline);
   }
 
-  .ura-gradient-scroll[data-axis="block"] {
+  .ura-gradient-scroll[data-axis="block"],
+  .ura-sidebar-scroll > .ura-gradient-scroll {
     animation-timeline: scroll(self block);
   }
 }
