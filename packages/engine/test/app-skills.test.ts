@@ -315,7 +315,7 @@ describe('when a skill is used', () => {
 });
 
 describe('the skills an agent is told about', () => {
-  test('are Usagii ones on automatic that its harness does not find itself', () => {
+  test('are auto skills that its harness does not find itself', () => {
     const home = tempDir('usagii-skill-agent-');
     const own = (name: string, extra = '') =>
       `---\nname: ${name}\ndescription: Use for ${name}.\n${extra}---\nSecret steps.\n`;
@@ -341,7 +341,7 @@ describe('the skills an agent is told about', () => {
       });
     const names = (text: string) => [...text.matchAll(/^- ([\w-]+):/gm)].map((m) => m[1]);
     expect(names(list('claude-code'))).toEqual(['notes', 'change-settings']);
-    expect(names(list('codex'))).toEqual(['both', 'notes', 'change-settings']);
+    expect(names(list('codex'))).toEqual(['both', 'notes', 'theirs', 'change-settings']);
     expect(list('codex')).not.toContain('Secret steps');
     const line =
       list('codex')
@@ -357,7 +357,7 @@ describe('the skills an agent is told about', () => {
     for (let i = 0; i < AGENT_SKILLS_MAX; i += 1)
       writeSkill(usagii, `extra-${i}`, own(`extra-${i}`));
     expect(names(list('codex'))).toHaveLength(AGENT_SKILLS_MAX);
-    expect(list('codex')).toContain('Not listed for space: 3 more.');
+    expect(list('codex')).toContain('Not listed for space: 4 more.');
   });
 });
 

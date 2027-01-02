@@ -23,12 +23,13 @@ import { InlineAlert } from '../../primitives/controls/InlineAlert';
 import { PropertyRow } from '../../primitives/form';
 import { FolderOpen, Power, Sparkles } from '../../primitives/icon';
 import { useLeaveGuard } from '../../primitives/tabs';
+import { type ItemCardEntry, ItemCardGrid } from './shared/ItemCardGrid';
 import { ItemIdentity, ItemOptions, ItemSaveBar, ItemText, onSaveKey } from './shared/ItemEditor';
 import { type GroupChoice, GroupRow, groupChoices, groupItems } from './shared/ItemGroups';
-import { ItemList, ListHead, useSubpage } from './shared/ItemList';
+import { ListHead, useSubpage } from './shared/ItemList';
 import { SettingsError } from './shared/SettingsError';
 import { ResetSection, rowIcon } from './shared/SettingsRows';
-import { ListSkeleton } from './shared/Skeletons';
+import { CardSkeleton, ListSkeleton } from './shared/Skeletons';
 
 type Translate = ReturnType<typeof usePrimitiveTranslate>;
 type SkillOrigin = SkillItem['origins'][number];
@@ -275,46 +276,49 @@ export function SkillsPage(): JSX.Element {
     const { [key]: _dropped, ...rest } = groups();
     void setting.save({ groups: group ? { ...rest, [key]: group } : rest });
   };
-  /** Automatic skills past what an agent is told about; those of other apps' folders are found by those apps. */
+  /** Automatic skills past what an agent is told about (worst-case harness outside OWN_FOLDERS). */
   const leftOut = createMemo(
     () =>
       skills().filter(
-        (skill) =>
-          skill.use === 'auto' && skill.scope !== 'plugin' && skill.origins.includes('usagii'),
+        (skill) => skill.use === 'auto' && skill.scope !== 'plugin' && skill.scope !== 'builtin',
       ).length - AGENT_SKILLS_MAX,
   );
   const loading = (): boolean => !ready() && loadError() === null;
-  const builtIn = createMemo(() => skills().filter((skill) => skill.scope === 'builtin'));
+  const visible = createMemo(() => skills().filter((skill) => skill.scope !== 'builtin'));
   const sorted = createMemo(() =>
-    groupItems(
-      skills().filter((skill) => skill.scope !== 'builtin'),
-      (skill) => (skill.scope === 'plugin' ? undefined : groups()[skill.key]),
-    ),
+    groupItems(visible(), (skill) => (skill.scope === 'plugin' ? undefined : groups()[skill.key])),
   );
   const choices = () => groupChoices(sorted().groups);
-  const noteOf = (skill: SkillItem): string => {
-    const description = describe(t, skill);
+  const toCard = (skill: SkillItem): ItemCardEntry => {
+    const text = describe(t, skill) || t('skills.item.noDescription');
     const waits = skill.use === 'ask' && skill.scope !== 'plugin';
-    return [
-      waits ? t('skills.item.askPrefix') : '',
-      skill.scope === 'builtin'
-        ? description
-        : t('skills.item.note', {
-            description: description || t('skills.item.noDescription'),
-            from: fromLabel(t, skill),
-          }),
-    ].join('');
+    return {
+      id: skill.id,
+      name: skill.name,
+      note: waits ? `${t('skills.item.askPrefix')}${text}` : text,
+      meta: fromLabel(t, skill),
+      glyph: Sparkles,
+      ...(skill.scope === 'plugin' ? { disabled: true } : { on: skill.use !== 'off' }),
+    };
   };
-  const SkillList = (props: { label: string; items: readonly SkillItem[] }): JSX.Element => (
-    <ItemList
+  const SkillGrid = (props: {
+    label: string;
+    items: readonly SkillItem[];
+    withAdd?: boolean;
+  }): JSX.Element => (
+    <ItemCardGrid
       label={props.label}
-      items={props.items.map((skill) => ({
-        id: skill.id,
-        name: skill.name,
-        note: noteOf(skill),
-        glyph: Sparkles,
-        ...(skill.scope === 'plugin' ? { open: false } : { on: skill.use !== 'off' }),
-      }))}
+      items={props.items.map(toCard)}
+      leadingAction={
+        props.withAdd
+          ? {
+              label: t('skills.add.label'),
+              description: t('skills.empty'),
+              ariaLabel: t('skills.add.label'),
+              onClick: () => setAdding(true),
+            }
+          : undefined
+      }
       onOpen={openSkill}
       onSwitch={(id, on) => void setUse(id, on ? 'on' : 'off')}
     />
@@ -338,7 +342,7 @@ export function SkillsPage(): JSX.Element {
             />
           }
         >
-          <div class="ura-set-sections ura-set-sections-single">
+          <div class="ura-set-sections ura-set-sections-single ura-set-cards">
             <Show when={useError()}>
               <InlineAlert message={t('skills.error.use')} />
             </Show>
@@ -347,30 +351,17 @@ export function SkillsPage(): JSX.Element {
                 {t('skills.leftOut', { max: AGENT_SKILLS_MAX, count: leftOut() })}
               </p>
             </Show>
-            <Show when={loading() || builtIn().length > 0}>
-              <section class="ura-set-section" aria-labelledby="ura-set-h-usagii-skills">
-                <ListHead
-                  first
-                  id="ura-set-h-usagii-skills"
-                  title={t('slash.group.usagii')}
-                  note={t('settingsShared.group.builtIn')}
-                />
-                <Show when={!loading()} fallback={<ListSkeleton />}>
-                  <SkillList label={t('slash.group.usagii')} items={builtIn()} />
-                </Show>
-              </section>
-            </Show>
             <For each={sorted().groups} keyed={(group) => group.name}>
               {(group) => (
                 <section class="ura-set-section" aria-label={group().name}>
                   <h3 class="ura-set-section-title">{group().name}</h3>
-                  <SkillList label={group().name} items={group().items} />
+                  <SkillGrid label={group().name} items={group().items} />
                 </section>
               )}
             </For>
             <section class="ura-set-section" aria-labelledby="ura-set-h-skills">
               <ListHead
-                first={!loading() && builtIn().length === 0}
+                first={sorted().groups.length === 0}
                 id="ura-set-h-skills"
                 title={t('skills.list.title')}
                 note={t('skills.list.note')}
@@ -390,16 +381,16 @@ export function SkillsPage(): JSX.Element {
                 <InlineAlert message={t('skills.error.open_folder')} />
               </Show>
               <Show when={loading()}>
-                <ListSkeleton />
+                <CardSkeleton />
               </Show>
-              <Show when={sorted().rest.length > 0}>
-                <SkillList label={t('skills.list.title')} items={sorted().rest} />
+              <Show when={ready() && visible().length > 0}>
+                <SkillGrid label={t('skills.list.title')} items={sorted().rest} withAdd />
               </Show>
-              <Show when={ready()}>
+              <Show when={ready() && visible().length === 0}>
                 <DashedAddButton
                   bare
                   label={t('skills.add.label')}
-                  empty={skills().length === builtIn().length}
+                  empty
                   emptyTitle={t('skills.empty.title')}
                   emptyDescription={t('skills.empty')}
                   onClick={() => setAdding(true)}

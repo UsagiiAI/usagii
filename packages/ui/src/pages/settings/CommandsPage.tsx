@@ -3,7 +3,7 @@
  * or changed command is saved there and shows up in the composer's `/` menu.
  */
 import type { JSX } from '@solidjs/web';
-import { type AppCommand, COMMAND_DESCRIPTION_MAX } from '@usagii/shared';
+import type { AppCommand } from '@usagii/shared';
 import { createMemo, createSignal, For, flush, onCleanup, Show } from 'solid-js';
 import { type AppRpc, useAppRpc } from '../../lib/app-rpc';
 import { useAppSetting } from '../../lib/app-settings';
@@ -12,6 +12,7 @@ import { Button, usePrimitiveTranslate } from '../../primitives';
 import { DashedAddButton, InlineAlert } from '../../primitives/controls';
 import { SquareTerminal } from '../../primitives/icon';
 import { useLeaveGuard } from '../../primitives/tabs';
+import { CommandFields } from './commands/CommandFields';
 import {
   type CommandValues,
   cleanName,
@@ -20,12 +21,13 @@ import {
   errorKey,
   fieldProblems,
 } from './commands/command-validation';
-import { ItemIdentity, ItemOptions, ItemSaveBar, ItemText, onSaveKey } from './shared/ItemEditor';
-import { type GroupChoice, GroupRow, groupChoices, groupItems } from './shared/ItemGroups';
-import { ItemList, ListHead, useSubpage } from './shared/ItemList';
+import { ItemCardGrid } from './shared/ItemCardGrid';
+import { ItemSaveBar } from './shared/ItemEditor';
+import { type GroupChoice, groupChoices, groupItems } from './shared/ItemGroups';
+import { ListHead, useSubpage } from './shared/ItemList';
 import { SettingsError } from './shared/SettingsError';
 import { ResetSection } from './shared/SettingsRows';
-import { ListSkeleton } from './shared/Skeletons';
+import { CardSkeleton } from './shared/Skeletons';
 
 type View =
   | { readonly kind: 'list' }
@@ -87,8 +89,12 @@ export function CommandsPage(): JSX.Element {
 
   const sorted = createMemo(() => groupItems(ownCommands(), (command) => command.group));
   const choices = () => groupChoices(sorted().groups);
-  const CommandList = (props: { label: string; items: readonly AppCommand[] }): JSX.Element => (
-    <ItemList
+  const CommandGrid = (props: {
+    label: string;
+    items: readonly AppCommand[];
+    withAdd?: boolean;
+  }): JSX.Element => (
+    <ItemCardGrid
       label={props.label}
       items={props.items.map((command) => ({
         id: command.name,
@@ -97,6 +103,15 @@ export function CommandsPage(): JSX.Element {
         glyph: SquareTerminal,
         on: isOn(command.name),
       }))}
+      leadingAction={
+        props.withAdd
+          ? {
+              label: t('commands.add.label'),
+              ariaLabel: t('commands.add.label'),
+              onClick: () => setView({ kind: 'add' }),
+            }
+          : undefined
+      }
       onOpen={(name) => setView({ kind: 'edit', name })}
       onSwitch={setOn}
     />
@@ -116,7 +131,7 @@ export function CommandsPage(): JSX.Element {
         <Show
           when={open()}
           fallback={
-            <div class="ura-set-sections ura-set-sections-single">
+            <div class="ura-set-sections ura-set-sections-single ura-set-cards">
               <Show when={setting.error()}>
                 <InlineAlert message={t('settingsShared.saveFailed')} />
               </Show>
@@ -126,13 +141,14 @@ export function CommandsPage(): JSX.Element {
                   title={t('slash.group.usagii')}
                   note={t('settingsShared.group.builtIn')}
                 />
-                <ItemList
+                <ItemCardGrid
                   label={t('slash.group.usagii')}
                   items={USAGII_COMMANDS.map((command) => ({
                     id: command.id,
                     name: `/${command.name}`,
                     note: t(command.descriptionKey),
                     glyph: SquareTerminal,
+                    meta: t('settingsShared.group.builtIn'),
                     on: isOn(command.id),
                   }))}
                   onSwitch={setOn}
@@ -142,7 +158,7 @@ export function CommandsPage(): JSX.Element {
                 {(group) => (
                   <section class="ura-set-section" aria-label={group().name}>
                     <h3 class="ura-set-section-title">{group().name}</h3>
-                    <CommandList label={group().name} items={group().items} />
+                    <CommandGrid label={group().name} items={group().items} />
                   </section>
                 )}
               </For>
@@ -155,20 +171,22 @@ export function CommandsPage(): JSX.Element {
                 <Show when={loadError()}>
                   <SettingsError message={t('commands.error.list')} onRetry={reload} />
                 </Show>
-                <Show when={sorted().rest.length > 0}>
-                  <CommandList label={t('commands.list.title')} items={sorted().rest} />
-                </Show>
                 <Show when={!ready()}>
-                  <ListSkeleton />
+                  <CardSkeleton />
                 </Show>
-                <DashedAddButton
-                  bare
-                  label={t('commands.add.label')}
-                  empty={ready() && ownCommands().length === 0}
-                  emptyTitle={t('commands.empty.title')}
-                  emptyDescription={t('commands.empty.description')}
-                  onClick={() => setView({ kind: 'add' })}
-                />
+                <Show when={ready() && ownCommands().length > 0}>
+                  <CommandGrid label={t('commands.list.title')} items={sorted().rest} withAdd />
+                </Show>
+                <Show when={ready() && ownCommands().length === 0}>
+                  <DashedAddButton
+                    bare
+                    label={t('commands.add.label')}
+                    empty
+                    emptyTitle={t('commands.empty.title')}
+                    emptyDescription={t('commands.empty.description')}
+                    onClick={() => setView({ kind: 'add' })}
+                  />
+                </Show>
               </section>
             </div>
           }
@@ -203,79 +221,6 @@ export function CommandsPage(): JSX.Element {
         }}
       />
     </Show>
-  );
-}
-
-/** Name, description, group and prompt; adding and editing show the same page. */
-function CommandFields(props: {
-  readonly values: CommandValues;
-  readonly problems: Partial<Record<'name' | 'prompt', string>>;
-  readonly group: string | undefined;
-  readonly groups: readonly GroupChoice[];
-  readonly isNew?: boolean;
-  readonly disabled?: boolean;
-  readonly onPatch: (patch: Partial<CommandValues>) => void;
-  readonly onGroup: (group: string | undefined) => void;
-  readonly onSave: () => void;
-}): JSX.Element {
-  const t = usePrimitiveTranslate();
-  const saveKey = onSaveKey(() => props.onSave());
-  return (
-    <>
-      <ItemIdentity
-        label={t('commands.section.title')}
-        settingId="commands"
-        sign="/"
-        name={{
-          label: t('commands.field.name.label'),
-          info: t('commands.field.name.info'),
-          value: props.values.name,
-          placeholder: t('commands.field.name.placeholder'),
-          error: props.problems.name,
-          onInput: (name) => props.onPatch({ name }),
-        }}
-        description={{
-          label: t('commands.field.description.label'),
-          info: t('commands.field.description.info'),
-          value: props.values.description,
-          placeholder: t('commands.field.description.placeholder'),
-          maxLength: COMMAND_DESCRIPTION_MAX,
-          onInput: (description) => props.onPatch({ description }),
-        }}
-        isNew={props.isNew}
-        disabled={props.disabled}
-        onKeyDown={saveKey}
-      />
-      <ItemOptions>
-        <GroupRow
-          settingId="commands.group"
-          value={props.group}
-          groups={props.groups}
-          description={t('commands.field.group.info')}
-          onSave={props.onGroup}
-        />
-      </ItemOptions>
-      <ItemText
-        field={{
-          label: t('commands.field.prompt.label'),
-          info: t('commands.field.prompt.note'),
-          value: props.values.prompt,
-          placeholder: t('commands.field.prompt.placeholder'),
-          error: props.problems.prompt,
-          onInput: (prompt) => props.onPatch({ prompt }),
-        }}
-        variables={[
-          {
-            token: '{{arguments}}',
-            older: '$ARGUMENTS',
-            label: t('commands.field.prompt.variable'),
-            hint: t('commands.field.prompt.note'),
-          },
-        ]}
-        disabled={props.disabled}
-        onKeyDown={saveKey}
-      />
-    </>
   );
 }
 

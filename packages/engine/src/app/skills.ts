@@ -274,8 +274,7 @@ const agentPath = (file: string, root: string | null): string =>
  * @invariants
  * - Tells an agent which skills it cannot find itself: name, short description and the file to read. Never the
  *   instructions, so unused skills cost a line each. '' when there are none.
- * - Only skills in Usagii's folders (built-in, `~/.usagii/skills`, `<repo>/.usagii/skills`) that are on `auto` and that
- *   the harness does not already find in a folder of its own.
+ * - Any `auto` skill (built-in, user, or project) that the harness does not already find in a folder of its own.
  * - At most `AGENT_SKILLS_MAX`; past that the last line says how many are left out.
  * @consumers `registerSkillsFeature` (through `DurableChatService.setAgentSkills`)
  */
@@ -297,7 +296,6 @@ export function agentSkillList(input: {
     ...found
       .filter(
         (skill) =>
-          skill.harnessOrigins.includes('usagii') &&
           !skill.harnessOrigins.some((origin) => known.includes(origin)) &&
           useOf(settings, skillKey(skill.name), skill.manualOnly) === 'auto',
       )

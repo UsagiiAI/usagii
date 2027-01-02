@@ -1,0 +1,34 @@
+/* Tall card-grid glyph, muted off-state, and bottom-right metadata for Settings → Skills/Commands/Plugins/MCP. */
+.ura-set-card-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  color: var(--ura-fg-secondary);
+  transition:
+    color var(--ura-motion-base) var(--ura-ease-expo-out),
+    opacity var(--ura-motion-base) var(--ura-ease-expo-out),
+    filter var(--ura-motion-base) var(--ura-ease-expo-out);
+}
+
+.ura-set-card-glyph[data-off="true"],
+.ura-set-card-meta[data-off="true"] {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.ura-set-card-meta {
+  max-width: 160px;
+  overflow: hidden;
+  font-family: var(--ura-font-code);
+  font-size: var(--ura-type-caption);
+  color: var(--ura-fg-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: opacity var(--ura-motion-base) var(--ura-ease-expo-out);
+}
+
+[data-reduced-motion="true"] :is(.ura-set-card-glyph, .ura-set-card-meta) {
+  transition: none;
+}

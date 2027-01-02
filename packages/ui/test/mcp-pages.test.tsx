@@ -166,9 +166,14 @@ describe('MCP servers page', () => {
     await settle();
     expect(enabled()).toEqual({ 's-notes': false });
     expect(view.container.textContent).toContain('Off');
+    expect(
+      [...view.container.querySelectorAll('[role="status"]')].some((el) =>
+        el.textContent?.includes('Notes: Off'),
+      ),
+    ).toBe(true);
     fireEvent.click(document.querySelector('[role="switch"]') as HTMLElement);
 
-    fireEvent.click(button('Notes'));
+    fireEvent.click(button(/^Notes/));
     await settle();
     const write = [...document.querySelectorAll('[role="switch"]')].find(
       (entry) => entry.getAttribute('aria-label') === 'Write a note',
