@@ -40,7 +40,6 @@ import {
   expandSnippetAt,
   nextTabStop,
 } from '../../features/composer/trigger-controller';
-import { typeTrigger } from '../../features/composer/type-trigger';
 import {
   formatQuotedReferencesForPrompt,
   type GenUiQuotedReference,
@@ -520,14 +519,6 @@ export function Composer(props: ComposerProps): JSX.Element {
     }
   };
   const focusMessageBox = (): void => messageBox()?.focus();
-  /** Types a trigger at the caret (after a space where it needs one), so its menu opens. */
-  const insertTrigger = (prefix: '@' | '$' | '#'): void => {
-    const typed = typeTrigger(draft(), activePos(), prefix);
-    if (!typed) return;
-    props.session.updateCurrentDraft(() => typed.draft);
-    setActivePos({ partIndex: typed.partIndex, offset: typed.offset });
-    focusSegment(typed.partId, typed.offset);
-  };
   /** Puts pull requests and issues into the draft as chips, one after another from the caret on. */
   const attachGithub = (mentions: readonly GithubMention[]): void => {
     const seg = activeSegment();
@@ -1576,7 +1567,6 @@ export function Composer(props: ComposerProps): JSX.Element {
                   ),
                 );
               }}
-              onInsertTrigger={insertTrigger}
               onAttachGithub={(first) => {
                 // The window gives the focus back to where it was, and typing goes on in the message.
                 focusMessageBox();
