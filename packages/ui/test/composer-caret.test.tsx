@@ -54,24 +54,6 @@ function type(box: HTMLElement, text: string): void {
 
 const selected = (): string => document.getSelection()?.toString() ?? '';
 
-/** What precedes the caret in the box. */
-function beforeCaret(box: HTMLElement): string {
-  const range = document.getSelection()?.getRangeAt(0).cloneRange();
-  range?.setStart(box, 0);
-  return range?.toString() ?? '';
-}
-
-test('a sign from the + menu puts the keyboard in the box, right after the sign', async () => {
-  const { box } = mount();
-  type(box, 'see');
-  const add = screen.getByRole('button', { name: 'Attach or link' });
-  add.focus();
-  fireEvent.click(add);
-  fireEvent.click(await screen.findByRole('menuitem', { name: /Snippets/ }));
-  await waitFor(() => expect(document.activeElement).toBe(box));
-  await waitFor(() => expect(beforeCaret(box)).toBe('see #'));
-});
-
 test('a sign goes to the caret, also in front of a chip', () => {
   const chip = { id: 'c', kind: 'forge_ref', refId: 'pr:1', label: '#1', kindTag: 'pr' } as const;
   const tail = { id: 'text-1', kind: 'text', text: 'tail' } as const;

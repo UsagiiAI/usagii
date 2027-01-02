@@ -39,10 +39,9 @@ test('a divider line has a box tall enough to be drawn between two pixels', () =
 
 test('the space under "Worked for" folds along with the steps', () => {
   const css = readStyles().replaceAll('\r\n', '\n');
+  expect(css).toMatch(/\.ura-thinking-items \{\s*gap: 0;/);
   expect(css).toMatch(
-    /\.ura-work-fold \+ \[data-collapse-open\] \{\s*margin-block-start: calc\(var\(--ura-space-2\) \* -1\)/,
+    /\.ura-work-fold \+ \.ura-thinking-items \{\s*margin-block-start: calc\(var\(--ura-space-2\) \* -1\)/,
   );
-  expect(css).toMatch(
-    /\.ura-work-fold \+ \[data-collapse-open\] > \.ura-thinking-stack \{\s*padding-block-start: var\(--ura-space-2\)/,
-  );
+  expect(css).toMatch(/\.ura-thinking-item \{\s*padding-block-start: var\(--ura-space-2\)/);
 });

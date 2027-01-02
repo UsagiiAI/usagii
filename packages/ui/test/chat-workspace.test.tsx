@@ -556,9 +556,11 @@ describe('Step 5 ChatWorkspace & AppShell M2 Phase 4 UI', () => {
     expect(view.queryByText('Completed')).toBeNull();
     expect(view.queryByText('Builder v1')).toBeNull();
     fireEvent.click(view.getByRole('button', { name: 'More actions' }));
-    expect(
-      within(await view.findByRole('menu')).getByRole('menuitem', { name: 'Copy raw Markdown' }),
-    ).toBeTruthy();
+    const menu = await view.findByRole('menu');
+    expect(within(menu).getByRole('menuitem', { name: 'Add to notes' })).toBeTruthy();
+    for (const removed of ['Copy raw Markdown', 'By the way…', 'Helpful', 'Comment']) {
+      expect(within(menu).queryByRole('menuitem', { name: removed })).toBeNull();
+    }
   });
 
   test('a turn that ended early says why in the turn, and its footer offers Retry but no Copy of nothing', async () => {
@@ -1019,8 +1021,7 @@ describe('Step 5 ChatWorkspace & AppShell M2 Phase 4 UI', () => {
     expect(attachButton).toBeTruthy();
     if (attachButton) fireEvent.click(attachButton);
     expect(await view.findByRole('menuitem', { name: /Attach file/ })).toBeTruthy();
-    expect(view.getByRole('menuitem', { name: /Pull Request/ })).toBeTruthy();
-    expect(view.getByRole('menuitem', { name: /Git Issue/ })).toBeTruthy();
+    expect(view.getByRole('menuitem', { name: /PR & Issue/ })).toBeTruthy();
     fireEvent.click(view.getByRole('menuitem', { name: /Attach file/ }));
     const fileInput = view.container.querySelector('input[type="file"]') as HTMLInputElement | null;
     if (fileInput) {
