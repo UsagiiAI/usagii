@@ -113,6 +113,44 @@ describe('tool output hydration', () => {
       session.dispose();
     }
   });
+  test('a late in_progress tool.update cannot revert a terminal tool status', async () => {
+    const rows = [
+      row('1', 'turn.started', { prompt: 'run check', agent: { route: 'acp', model: 'm' } }),
+      row('2', 'tool.call', {
+        toolCallId: 'tc-terminal',
+        title: 'Shell',
+        toolKind: 'execute',
+        status: 'in_progress',
+      }),
+      row('3', 'tool.update', {
+        toolCallId: 'tc-terminal',
+        status: 'completed',
+        exitCode: 0,
+      }),
+      row('4', 'tool.update', {
+        toolCallId: 'tc-terminal',
+        status: 'in_progress',
+      }),
+    ];
+    const session = createChatSession({
+      ...createNoopChatIpc(),
+      openThread: async (threadId) => ({
+        threadId,
+        title: 'T',
+        archived: false,
+        pinned: false,
+        rows,
+        nextAfterSeq: null,
+      }),
+    });
+    try {
+      await session.createAndOpenThread('T');
+      const turn = session.activeThread()?.turns[0];
+      expect(turn?.tools.find((t) => t.toolCallId === 'tc-terminal')?.status).toBe('completed');
+    } finally {
+      session.dispose();
+    }
+  });
 });
 
 describe('truncateToGraphemes', () => {
