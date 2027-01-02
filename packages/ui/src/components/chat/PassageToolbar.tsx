@@ -7,12 +7,7 @@ import {
   type PassageAnchor,
   passageContentRevision,
 } from '../../lib/passage-anchor';
-import {
-  BookmarkPlus,
-  MessageSquarePlus,
-  MessageSquareQuote,
-  ThumbsUp,
-} from '../../primitives/icon';
+import { BookmarkPlus, MessageSquareShare, QuoteChat, ThumbsUp } from '../../primitives/icon';
 import {
   notifyOverlayBoundsChanged,
   registerOverlayBounds,
@@ -212,7 +207,7 @@ export function PassageToolbar(props: {
           class="ura-chat-quiet-action ura-passage-action"
           onClick={() => act(props.session.commentOnPassage)}
         >
-          <MessageSquareQuote class="w-4 h-4 shrink-0" aria-hidden="true" />
+          <QuoteChat class="w-4 h-4 shrink-0" aria-hidden="true" />
           {t('chat.passage.comment')}
         </button>
         <button
@@ -220,7 +215,7 @@ export function PassageToolbar(props: {
           class="ura-chat-quiet-action ura-passage-action"
           onClick={() => act(props.session.openSideChat)}
         >
-          <MessageSquarePlus class="w-4 h-4 shrink-0" aria-hidden="true" />
+          <MessageSquareShare class="w-4 h-4 shrink-0" aria-hidden="true" />
           {t('chat.passage.byTheWay')}
         </button>
         <button

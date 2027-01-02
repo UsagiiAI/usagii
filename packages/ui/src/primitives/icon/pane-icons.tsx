@@ -7,11 +7,13 @@
 import {
   ChatBotIcon,
   ChatIcon,
+  ChatUpload01Icon,
   ComputerProgramming01Icon,
   CopyXIcon,
   LayoutListIcon,
   LicenseIcon,
   MagicWand01Icon,
+  MessageSquareShareIcon,
   PanelLeftDashedIcon,
   PanelRightCloseIcon,
   PanelRightDashedIcon,
@@ -45,3 +47,6 @@ export const Share05 = makeIcon(Share05Icon);
 export const SourceCodeCircle = makeIcon(SourceCodeCircleIcon);
 export const SquareLock = makeIcon(SquareLock01Icon);
 export const Split = makeIcon(SplitIcon);
+/** Side chat and promote-to-session actions. */
+export const ChatUpload = makeIcon(ChatUpload01Icon);
+export const MessageSquareShare = makeIcon(MessageSquareShareIcon);
