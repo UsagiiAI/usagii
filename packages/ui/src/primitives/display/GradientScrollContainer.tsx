@@ -28,16 +28,19 @@ export interface GradientScrollContainerProps extends JSX.HTMLAttributes<HTMLDiv
 export function GradientScrollContainer(props: GradientScrollContainerProps): JSX.Element {
   const rest = omit(props, 'axis', 'fadeSize', 'class', 'style', 'children');
   const axis = (): GradientScrollAxis => props.axis ?? 'inline';
-  const mergedStyle = (): JSX.CSSProperties | string | undefined => {
+  const mergedStyle = (): JSX.HTMLAttributes<HTMLDivElement>['style'] => {
     const fade = props.fadeSize;
     if (!fade) return props.style;
     if (typeof props.style === 'string') {
       return `${props.style};--ura-scroll-fade-size:${fade}`;
     }
-    return {
-      ...props.style,
-      '--ura-scroll-fade-size': fade,
-    } as JSX.CSSProperties;
+    if (props.style && typeof props.style === 'object') {
+      return {
+        ...props.style,
+        '--ura-scroll-fade-size': fade,
+      } as JSX.CSSProperties;
+    }
+    return { '--ura-scroll-fade-size': fade } as JSX.CSSProperties;
   };
 
   return (

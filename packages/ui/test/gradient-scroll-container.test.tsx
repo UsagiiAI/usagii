@@ -31,7 +31,7 @@ describe('GradientScrollContainer', () => {
     const container = document.createElement('div');
     const dispose = render(
       () => (
-        <GradientScrollContainer axis="block" fadeSize="12%" style={{ maxBlockSize: '200px' }}>
+        <GradientScrollContainer axis="block" fadeSize="12%" style={{ 'max-block-size': '200px' }}>
           <span>Row 1</span>
         </GradientScrollContainer>
       ),
