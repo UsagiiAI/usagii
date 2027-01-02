@@ -9,10 +9,11 @@
  *   flipping automatically for `inline`.
  * - Do not place frosted glass descendants inside if Chromium backdrop-filter isolation
  *   must reach past the container, because `mask-image` creates a stacking/compositing layer.
- * @consumers `packages/ui/src/primitives/index.ts`
+ * @consumers `packages/ui/src/components/chat/Timeline.tsx` (via `SmartScrollArea gradientFade`), `packages/ui/src/components/chat/ThreadSidebar.tsx` (via `ura-gradient-scroll` + `data-axis="block"`)
  */
 
-import { type JSX, omit } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { omit } from 'solid-js';
 import { cn } from '../../lib/cn';
 
 export type GradientScrollAxis = 'inline' | 'block';

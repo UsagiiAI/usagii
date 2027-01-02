@@ -24,11 +24,7 @@ export {
   type DeviceViewportProps,
 } from './DeviceViewport';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
-export {
-  type GradientScrollAxis,
-  GradientScrollContainer,
-  type GradientScrollContainerProps,
-} from './GradientScrollContainer';
+export { GradientScrollContainer } from './GradientScrollContainer';
 export { List, type ListItemRenderState, type ListProps } from './List';
 export {
   ProgressBar,
