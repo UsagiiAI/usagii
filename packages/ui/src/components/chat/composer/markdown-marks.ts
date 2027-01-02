@@ -26,8 +26,8 @@ const QUOTE_RE = /^(>[ \t]?)/gm;
 const LIST_RE = /^([ \t]*(?:[-*+]|\d+\.)[ \t]+)/gm;
 const INLINE_CODE_RE = /(`+)([^`\n]+?)\1/g;
 const LINK_RE = /(\[)([^\]\n]+)(\]\()([^)\n]+)(\))/g;
-const STRONG_RE = /(\*\*|__)([^\n*_\s](?:[^\n]*?[^\n*_\s])?)\1/g;
-const STRIKE_RE = /(~~)([^\n~\s](?:[^\n]*?[^\n~\s])?)\1/g;
+const STRONG_RE = /(?<![A-Za-z0-9\\])(\*\*|__)(?!\s)((?:(?!\1)[^\n])+?)(?<!\s)\1(?![A-Za-z0-9])/g;
+const STRIKE_RE = /(~~)(?!\s)((?:(?!\1)[^\n])+?)(?<!\s)\1/g;
 const EMPHASIS_RE = /(?<![A-Za-z0-9\\*])(\*)([^\n*\s](?:[^\n*]*?[^\n*\s])?)\1(?![A-Za-z0-9*])/g;
 
 function overlaps(occupied: readonly [number, number][], start: number, end: number): boolean {
@@ -35,6 +35,23 @@ function overlaps(occupied: readonly [number, number][], start: number, end: num
     if (start < b && end > a) return true;
   }
   return false;
+}
+
+/** Subtracts occupied `[a, b]` intervals from `[start, end]`, returning remaining visible slices. */
+function subtractRanges(
+  start: number,
+  end: number,
+  occupied: readonly [number, number][],
+): [number, number][] {
+  const sorted = occupied.filter(([a, b]) => a < end && b > start).sort((x, y) => x[0] - y[0]);
+  const slices: [number, number][] = [];
+  let cursor = start;
+  for (const [a, b] of sorted) {
+    if (a > cursor) slices.push([cursor, a]);
+    if (b > cursor) cursor = b;
+  }
+  if (cursor < end) slices.push([cursor, end]);
+  return slices;
 }
 
 /** Scans a single plain-text part into non-conflicting Markdown highlight ranges. */
@@ -154,11 +171,22 @@ function scanTextPart(partId: string, text: string, out: MarkdownMark[]): void {
       const start = m.index;
       const delim = m[1]?.length ?? 1;
       const end = start + m[0].length;
-      if (!overlaps(occupied, start, end)) {
-        out.push({ kind: 'syntax', partId, start, end: start + delim });
-        out.push({ kind, partId, start: start + delim, end: end - delim });
-        out.push({ kind: 'syntax', partId, start: end - delim, end });
-        occupied.push([start, end]);
+      const delimStart = start + delim;
+      const delimEnd = end - delim;
+      const blocked =
+        overlaps(blockCode, start, end) ||
+        overlaps(occupied, start, delimStart) ||
+        overlaps(occupied, delimEnd, end);
+      if (!blocked) {
+        const inner = subtractRanges(delimStart, delimEnd, occupied);
+        if (inner.length > 0) {
+          out.push({ kind: 'syntax', partId, start, end: delimStart });
+          for (const [s, e] of inner) {
+            out.push({ kind, partId, start: s, end: e });
+          }
+          out.push({ kind: 'syntax', partId, start: delimEnd, end });
+          occupied.push([start, end]);
+        }
       }
       m = re.exec(text);
     }

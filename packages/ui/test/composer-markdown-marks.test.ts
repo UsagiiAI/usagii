@@ -53,4 +53,32 @@ describe('scanMarkdownMarks', () => {
       true,
     );
   });
+
+  test('keeps multiple bold and strike runs separate on the same line', () => {
+    const input = '**a** and **b** plus ~~x~~ and ~~y~~';
+    const marks = scanMarkdownMarks([textPart(input)]);
+    const slice = (kind: string) =>
+      marks.filter((m) => m.kind === kind).map((m) => input.slice(m.start, m.end));
+
+    expect(slice('strong')).toEqual(['a', 'b']);
+    expect(slice('strike')).toEqual(['x', 'y']);
+  });
+
+  test('ignores intraword double underscores', () => {
+    const input = 'my__var__name and __bold__';
+    const marks = scanMarkdownMarks([textPart(input)]);
+    const strong = marks.filter((m) => m.kind === 'strong').map((m) => input.slice(m.start, m.end));
+
+    expect(strong).toEqual(['bold']);
+  });
+
+  test('preserves bold highlight around enclosed inline code', () => {
+    const input = 'foo **bar `code` baz** end';
+    const marks = scanMarkdownMarks([textPart(input)]);
+    const slice = (kind: string) =>
+      marks.filter((m) => m.kind === kind).map((m) => input.slice(m.start, m.end));
+
+    expect(slice('code')).toEqual(['`code`']);
+    expect(slice('strong')).toEqual(['bar ', ' baz']);
+  });
 });
