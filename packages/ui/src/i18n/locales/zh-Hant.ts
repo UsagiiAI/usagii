@@ -682,7 +682,6 @@ export const ZH_HANT_CATALOG = {
   'chat.timeline.promptNavigator': '提示詞導覽器',
   'chat.timeline.jumpPrompt': '跳至提示 {index}',
   'chat.timeline.promptOf': '第 {index} 個，共 {total} 個',
-  'chat.timeline.copyRaw': '複製 Markdown 原始碼',
   'chat.timeline.toolCallHeading': '工具活動',
   'chat.timeline.planHeading': '計畫',
   'chat.timeline.unknownUpdate': '未支援的更新：{variant}',

@@ -345,6 +345,17 @@
   padding-block-start: var(--ura-space-2);
 }
 
+/* Only the "Worked for" line takes up room above the first step; a live stack starts flush. */
+.ura-thinking-items > :first-child .ura-thinking-item,
+.ura-thinking-items > .ura-thinking-item:first-child {
+  padding-block-start: 0;
+}
+
+.ura-work-fold + .ura-thinking-items > :first-child .ura-thinking-item,
+.ura-work-fold + .ura-thinking-items > .ura-thinking-item:first-child {
+  padding-block-start: var(--ura-space-2);
+}
+
 /* Arrows turn with a little overshoot and give way under a press. */
 .ura-work-arrow,
 .ura-tool-row-chevron {

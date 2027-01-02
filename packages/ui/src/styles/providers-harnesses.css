@@ -486,6 +486,7 @@
 
 /* "Use your plan in": a harness card with its sign-in state, and a mark that turns from plus to check. */
 .ura-harness-select-card[data-locked="true"],
+.ura-harness-select-card[data-locked="true"]:hover,
 .ura-plan-harness-card[data-locked="true"],
 .ura-plan-harness-card[data-locked="true"]:hover {
   border-color: transparent;

@@ -390,6 +390,27 @@ describe('ACP dialects, normalization, errors, and JSON-RPC peer edge paths', ()
     expect(GENERIC_CUSTOM_ACP_DIALECT.supportsSessionLoad({})).toBe(false);
   });
 
+  test('tool_call_update derives its status from rawOutput.exitCode when status is absent', () => {
+    const counters = { tokenIndex: 0, ordinal: 0 };
+    const update = (rawOutput: unknown, status?: string) =>
+      normalizeSessionUpdate(
+        {
+          update: {
+            sessionUpdate: 'tool_call_update',
+            toolCallId: 't1',
+            ...(status === undefined ? {} : { status }),
+            rawOutput,
+          },
+        },
+        counters,
+      );
+    expect(update({ exitCode: 0 })).toMatchObject({ status: 'completed', exitCode: 0 });
+    expect(update({ exitCode: 2 })).toMatchObject({ status: 'failed', exitCode: 2 });
+    expect(update({ outputSummary: 'still running' })).toMatchObject({ status: 'in_progress' });
+    // An explicit ACP status always wins over the exit code.
+    expect(update({ exitCode: 1 }, 'completed')).toMatchObject({ status: 'completed' });
+  });
+
   test('normalizeSessionUpdate, sanitizeToolText, extractUsageReport, and error constructors behave consistently', () => {
     const counters = { tokenIndex: 0, ordinal: 0 };
     expect(normalizeSessionUpdate({}, counters)).toBeNull();

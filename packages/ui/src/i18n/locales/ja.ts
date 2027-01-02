@@ -711,7 +711,6 @@ export const JA_CATALOG = {
   'chat.timeline.promptNavigator': 'プロンプトナビゲーター',
   'chat.timeline.jumpPrompt': 'プロンプト {index} へ移動',
   'chat.timeline.promptOf': '{total} 件中 {index} 番目',
-  'chat.timeline.copyRaw': 'Markdown ソースをコピー',
   'chat.timeline.toolCallHeading': 'ツール実行',
   'chat.timeline.planHeading': '計画',
   'chat.timeline.unknownUpdate': '未対応の更新: {variant}',
