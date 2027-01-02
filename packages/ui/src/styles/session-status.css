@@ -228,42 +228,6 @@ button.ura-sidebar-empty:focus-visible {
   transform: rotate(180deg);
 }
 
-/* The list fades out under the tool row as it scrolls: nothing at the top, full after 28px. */
-.ura-sidebar-scroll {
-  timeline-scope: --ura-sidebar-scroll;
-}
-
-.ura-sidebar-scroll > .ura-scrollbar-viewport {
-  scroll-timeline: --ura-sidebar-scroll block;
-}
-
-.ura-sidebar-scroll::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto -6px;
-  z-index: 1;
-  block-size: 28px;
-  background: linear-gradient(
-    var(--ura-bg-subtle),
-    color-mix(in srgb, var(--ura-bg-subtle) 70%, transparent) 40%,
-    transparent
-  );
-  opacity: 0;
-  pointer-events: none;
-  animation: ura-sidebar-fade-in linear both;
-  animation-timeline: --ura-sidebar-scroll;
-  animation-range: 0 28px;
-}
-
-@keyframes ura-sidebar-fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
 /* Only to look at: the pointer passes through to what is under it. */
 .ura-popover-portal-surface.ura-session-card {
   inline-size: 292px;
