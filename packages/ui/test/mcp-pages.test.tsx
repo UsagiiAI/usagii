@@ -168,7 +168,7 @@ describe('MCP servers page', () => {
     expect(view.container.textContent).toContain('Off');
     fireEvent.click(document.querySelector('[role="switch"]') as HTMLElement);
 
-    fireEvent.click(button('Notes'));
+    fireEvent.click(button(/^Notes/));
     await settle();
     const write = [...document.querySelectorAll('[role="switch"]')].find(
       (entry) => entry.getAttribute('aria-label') === 'Write a note',

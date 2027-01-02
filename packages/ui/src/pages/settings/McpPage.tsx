@@ -25,7 +25,6 @@ import {
 import { DashedAddButton } from '../../primitives/controls';
 import { PropertyGroup, PropertyRow } from '../../primitives/form';
 import {
-  ChevronRight,
   Download,
   Folder,
   Globe,
@@ -46,12 +45,14 @@ import {
   type McpServers,
   OnSwitch,
   Status,
+  statusOf,
   ToolsSection,
   useMcpServers,
 } from './mcp/McpParts';
+import { ItemCardGrid } from './shared/ItemCardGrid';
 import { ListHead, useSubpage } from './shared/ItemList';
 import { FieldRow, isName, ResetSection, rowIcon } from './shared/SettingsRows';
-import { ListSkeleton } from './shared/Skeletons';
+import { CardSkeleton } from './shared/Skeletons';
 import { VariableList } from './shared/VariableList';
 
 type View = 'list' | 'add' | 'import' | { readonly server: string };
@@ -83,7 +84,7 @@ export function McpPage(props: { readonly openLink: (url: string) => unknown }):
   return (
     <Switcher
       fallback={
-        <div class="ura-set-sections ura-set-sections-single">
+        <div class="ura-set-sections ura-set-sections-single ura-set-cards">
           <section class="ura-set-section" aria-labelledby="ura-set-h-mcp">
             <ListHead
               first
@@ -101,19 +102,49 @@ export function McpPage(props: { readonly openLink: (url: string) => unknown }):
             </ListHead>
             <CallError api={api} />
             <Show when={!api.ready() && !api.loadFailed()}>
-              <ListSkeleton />
+              <CardSkeleton />
             </Show>
             <Show when={own().length > 0}>
-              <ServerCards api={api} servers={own()} onOpen={(server) => setView({ server })} />
+              <ItemCardGrid
+                label={t('mcp.list.title')}
+                items={own().map((server) => {
+                  const on = api.isOn(server.id);
+                  const state = statusOf(t, server, on);
+                  const hasFix =
+                    on &&
+                    (server.state === 'signed_out' ||
+                      server.state === 'signing_in' ||
+                      server.state === 'error');
+                  return {
+                    id: server.id,
+                    name: server.name,
+                    note: state.text,
+                    meta: isWebAddress(server.address) ? 'HTTP' : 'stdio',
+                    glyph: glyphOf(server.address),
+                    on,
+                    error: on && state.bad === true,
+                    ...(hasFix ? { footer: () => <FixButton api={api} server={server} /> } : {}),
+                  };
+                })}
+                leadingAction={{
+                  label: t('mcp.add.label'),
+                  ariaLabel: t('mcp.add.label'),
+                  onClick: () => setView('add'),
+                }}
+                onOpen={(server) => setView({ server })}
+                onSwitch={(id, on) => api.setOn(id, on)}
+              />
             </Show>
-            <DashedAddButton
-              bare
-              label={t('mcp.add.label')}
-              empty={api.ready() && own().length === 0}
-              emptyTitle={t('mcp.empty.title')}
-              emptyDescription={t('mcp.empty.description')}
-              onClick={() => setView('add')}
-            />
+            <Show when={api.ready() && own().length === 0}>
+              <DashedAddButton
+                bare
+                label={t('mcp.add.label')}
+                empty
+                emptyTitle={t('mcp.empty.title')}
+                emptyDescription={t('mcp.empty.description')}
+                onClick={() => setView('add')}
+              />
+            </Show>
           </section>
         </div>
       }
@@ -128,46 +159,6 @@ export function McpPage(props: { readonly openLink: (url: string) => unknown }):
         <ImportPage api={api} servers={own()} onDone={back} />
       </Match>
     </Switcher>
-  );
-}
-
-function ServerCards(props: {
-  readonly api: McpServers;
-  readonly servers: readonly McpServer[];
-  readonly onOpen: (id: string) => void;
-}): JSX.Element {
-  const t = usePrimitiveTranslate();
-  return (
-    <ul class="ura-harness-list ura-set-harness-list" aria-label={t('mcp.list.title')}>
-      <For each={props.servers} keyed={(server) => server.id}>
-        {(server) => (
-          <li class="ura-harness-item">
-            <div class="ura-harness-card">
-              <div class="ura-harness-row-head">
-                {rowIcon(glyphOf(server().address))}
-                <div class="ura-set-harness-copy">
-                  <button
-                    type="button"
-                    class="ura-set-harness-name"
-                    onClick={() => props.onOpen(server().id)}
-                  >
-                    {server().name}
-                    <ChevronRight class="stroke-icon w-3 h-3" aria-hidden="true" />
-                  </button>
-                  <span class="ura-set-harness-note">
-                    <Status api={props.api} server={server()} />
-                  </span>
-                </div>
-                <div class="ura-harness-row-controls">
-                  <FixButton api={props.api} server={server()} />
-                  <OnSwitch api={props.api} server={server()} />
-                </div>
-              </div>
-            </div>
-          </li>
-        )}
-      </For>
-    </ul>
   );
 }
 

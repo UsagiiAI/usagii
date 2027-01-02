@@ -5,21 +5,21 @@
  */
 import type { JSX } from '@solidjs/web';
 import type { PluginItem } from '@usagii/shared';
-import { createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
+import { createMemo, createSignal, onCleanup, Show } from 'solid-js';
 import type { CatalogKey } from '../../i18n/types';
 import { AppCallError, useAppRpc } from '../../lib/app-rpc';
 import { useAppSetting } from '../../lib/app-settings';
 import type { DirectoryPickerFn } from '../../lib/file-picker';
-import { Button, Input, Switch, usePrimitiveTranslate } from '../../primitives';
+import { Button, Switch, usePrimitiveTranslate } from '../../primitives';
 import { DashedAddButton, InlineAlert } from '../../primitives/controls';
 import { PropertyGroup, PropertyRow } from '../../primitives/form';
-import { FolderOpen, Globe, Power, Puzzle, Sparkles, SquareTerminal } from '../../primitives/icon';
-import { ItemList, ListHead, useSubpage } from './shared/ItemList';
+import { FolderOpen, Power, Puzzle } from '../../primitives/icon';
+import { AddPlugin, PluginContents } from './plugins/AddPlugin';
+import { ItemCardGrid } from './shared/ItemCardGrid';
+import { ListHead, useSubpage } from './shared/ItemList';
 import { SettingsError } from './shared/SettingsError';
 import { ResetSection, rowIcon } from './shared/SettingsRows';
-import { ListSkeleton } from './shared/Skeletons';
-
-type Translate = ReturnType<typeof usePrimitiveTranslate>;
+import { CardSkeleton } from './shared/Skeletons';
 
 const ERROR_KEYS: Record<string, CatalogKey> = {
   invalid_manifest: 'plugins.error.invalid_manifest',
@@ -261,7 +261,7 @@ export function PluginsPage(props: PluginsPageProps): JSX.Element {
     <Show
       when={view() !== 'list' && (view() === 'add' || openPlugin() !== undefined)}
       fallback={
-        <div class="ura-set-sections ura-set-sections-single">
+        <div class="ura-set-sections ura-set-sections-single ura-set-cards">
           <section class="ura-set-section" aria-labelledby="ura-set-h-plugins">
             <ListHead
               first
@@ -287,18 +287,24 @@ export function PluginsPage(props: PluginsPageProps): JSX.Element {
               {(code) => <InlineAlert message={t(errorKey(code()))} />}
             </Show>
             <Show when={!ready() && loadError() === null}>
-              <ListSkeleton />
+              <CardSkeleton />
             </Show>
             <Show when={plugins().length > 0}>
-              <ItemList
+              <ItemCardGrid
                 label={t('plugins.list.title')}
                 items={plugins().map((plugin) => ({
                   id: plugin.id,
                   name: plugin.name,
                   note: plugin.description,
+                  meta: `v${plugin.version}`,
                   glyph: Puzzle,
                   on: isOn(plugin.id),
                 }))}
+                leadingAction={{
+                  label: t('plugins.add.label'),
+                  ariaLabel: t('plugins.add.label'),
+                  onClick: openAdd,
+                }}
                 onOpen={(id) => {
                   setActionError(null);
                   setView({ plugin: id });
@@ -306,14 +312,16 @@ export function PluginsPage(props: PluginsPageProps): JSX.Element {
                 onSwitch={(id, on) => setOn(id, on)}
               />
             </Show>
-            <DashedAddButton
-              bare
-              label={t('plugins.add.label')}
-              empty={ready() && plugins().length === 0}
-              emptyTitle={t('plugins.empty.title')}
-              emptyDescription={t('plugins.empty.description')}
-              onClick={openAdd}
-            />
+            <Show when={ready() && plugins().length === 0}>
+              <DashedAddButton
+                bare
+                label={t('plugins.add.label')}
+                empty
+                emptyTitle={t('plugins.empty.title')}
+                emptyDescription={t('plugins.empty.description')}
+                onClick={openAdd}
+              />
+            </Show>
           </section>
         </div>
       }
@@ -378,153 +386,5 @@ export function PluginsPage(props: PluginsPageProps): JSX.Element {
         )}
       </Show>
     </Show>
-  );
-}
-
-/** The commands, skills and unused parts a plugin's manifest declares. */
-function PluginContents(props: { readonly plugin: PluginItem }): JSX.Element {
-  const t = usePrimitiveTranslate();
-  const empty = (): boolean =>
-    props.plugin.commands.length === 0 &&
-    props.plugin.skills.length === 0 &&
-    props.plugin.unused.length === 0;
-  return (
-    <section class="ura-set-section" aria-labelledby="ura-set-h-plugin-contents">
-      <h3 id="ura-set-h-plugin-contents" class="ura-set-section-title">
-        {t('plugins.can.title')}
-      </h3>
-      <Show when={!empty()} fallback={<p class="ura-set-section-note">{t('plugins.can.empty')}</p>}>
-        <PropertyGroup label={t('plugins.can.title')}>
-          <For each={props.plugin.commands}>
-            {(command) => (
-              <PropertyRow
-                label={`/${command.name}`}
-                description={command.description || t('plugins.can.command')}
-                leading={rowIcon(SquareTerminal)}
-              >
-                {null}
-              </PropertyRow>
-            )}
-          </For>
-          <For each={props.plugin.skills}>
-            {(skill) => (
-              <PropertyRow
-                label={skill.name}
-                description={skill.description || t('plugins.can.skill')}
-                leading={rowIcon(Sparkles)}
-              >
-                {null}
-              </PropertyRow>
-            )}
-          </For>
-          <For each={props.plugin.unused}>
-            {(part) => (
-              <PropertyRow
-                label={t(`plugins.can.unused.${part}` as CatalogKey)}
-                description={t('plugins.can.unused.info')}
-                leading={rowIcon(Puzzle)}
-              >
-                {null}
-              </PropertyRow>
-            )}
-          </For>
-        </PropertyGroup>
-      </Show>
-    </section>
-  );
-}
-
-function AddPlugin(props: {
-  readonly t: Translate;
-  readonly address: string;
-  readonly looking: boolean;
-  readonly installing: boolean;
-  readonly found: PluginItem | undefined;
-  readonly installed: string | undefined;
-  readonly error: string | null;
-  readonly canPickFolder: boolean;
-  readonly onAddress: (value: string) => void;
-  readonly onLookUpAddress: () => void;
-  readonly onChooseFolder: () => void;
-  readonly onInstall: () => void;
-}): JSX.Element {
-  const t = props.t;
-  return (
-    <div class="ura-set-sections ura-set-sections-single ura-set-form">
-      <PropertyGroup label={t('plugins.add.title')}>
-        <PropertyRow
-          label={t('plugins.add.fromFolder.label')}
-          description={t('plugins.add.fromFolder.description')}
-          settingId="plugins.folder"
-          leading={rowIcon(FolderOpen)}
-        >
-          <Button
-            variant="secondary"
-            disabled={!props.canPickFolder || props.looking || props.installing}
-            onClick={() => props.onChooseFolder()}
-          >
-            {t('plugins.add.chooseFolder')}
-          </Button>
-        </PropertyRow>
-        <PropertyRow
-          label={t('plugins.add.fromWeb.label')}
-          description={t('plugins.add.fromWeb.description')}
-          settingId="plugins.address"
-          leading={rowIcon(Globe)}
-        >
-          <span class="ura-set-own-server">
-            <Input
-              label={t('plugins.add.address.label')}
-              hideLabel
-              value={props.address}
-              placeholder={t('plugins.add.address.placeholder')}
-              spellcheck={false}
-              disabled={props.installing}
-              onInput={(value) => props.onAddress(value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') props.onLookUpAddress();
-              }}
-            />
-          </span>
-          <Button
-            variant="secondary"
-            disabled={props.address.trim() === '' || props.looking || props.installing}
-            onClick={() => props.onLookUpAddress()}
-          >
-            {props.looking ? t('plugins.add.looking') : t('plugins.add.lookUp')}
-          </Button>
-        </PropertyRow>
-      </PropertyGroup>
-      <Show when={props.error}>{(code) => <InlineAlert message={t(code() as CatalogKey)} />}</Show>
-      <Show when={props.found}>
-        {(plugin) => (
-          <div class="ura-set-plugin-found">
-            <PropertyGroup label={t('plugins.add.found.title')}>
-              <PropertyRow
-                label={`${plugin().name} ${plugin().version}`}
-                description={plugin().description}
-                leading={rowIcon(Puzzle)}
-              >
-                <Button
-                  variant="primary"
-                  disabled={props.installing}
-                  onClick={() => props.onInstall()}
-                >
-                  {props.installing ? t('plugins.add.installing') : t('plugins.add.install')}
-                </Button>
-              </PropertyRow>
-            </PropertyGroup>
-            <Show when={props.installed}>
-              {(version) => (
-                <p class="ura-set-section-note" role="status">
-                  {t('plugins.add.found.installed', { version: version() })}
-                </p>
-              )}
-            </Show>
-            <PluginContents plugin={plugin()} />
-          </div>
-        )}
-      </Show>
-    </div>
   );
 }

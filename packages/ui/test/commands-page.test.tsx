@@ -144,7 +144,7 @@ describe('CommandsPage', () => {
     await settle();
     const names = (label: string) =>
       [
-        ...page.view.getByRole('list', { name: label }).querySelectorAll('.ura-set-harness-name'),
+        ...page.view.getByRole('list', { name: label }).querySelectorAll('.ura-choice-card-label'),
       ].map((el) => el.textContent?.trim());
     expect(names('Usagii')).toEqual(['/automate', '/compact', '/rewind', '/spawn:role']);
     expect(page.view.queryByRole('button', { name: /\/compact/ })).toBeNull();

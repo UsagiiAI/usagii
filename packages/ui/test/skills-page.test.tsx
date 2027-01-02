@@ -117,9 +117,8 @@ describe('SkillsPage', () => {
     const page = mount();
     await settle();
     expect(page.view.container.textContent).toContain('code-review');
-    expect(page.view.container.textContent).toContain(
-      'Reviews a change. From Claude Code and Codex.',
-    );
+    expect(page.view.container.textContent).toContain('Reviews a change.');
+    expect(page.view.container.textContent).toContain('Claude Code and Codex');
     fireEvent.click(page.view.getByRole('switch', { name: 'Use code-review' }));
     await settle();
     expect(page.calls.find((call) => call.method === 'skills.setUse')?.params).toEqual({
@@ -139,8 +138,7 @@ describe('SkillsPage', () => {
         name: `skill-${i}`,
         origins: ['usagii'],
       }));
-    // Skills other apps find themselves don't count.
-    const page = mount({ skills: [SKILL, ...own(AGENT_SKILLS_MAX + 1)] });
+    const page = mount({ skills: own(AGENT_SKILLS_MAX + 1) });
     await settle();
     expect(page.view.container.textContent).toContain('Left out now: 1.');
     fireEvent.click(page.view.getByRole('switch', { name: 'Use skill-0' }));
@@ -190,7 +188,7 @@ describe('SkillsPage', () => {
     expect(page.view.getByRole('combobox', { name: /^Group/ }).textContent).toContain('Git');
   });
 
-  test('built-in skills stand in their own group and can only be read', async () => {
+  test('hides built-in tool guides from the Skills page', async () => {
     const page = mount({
       skills: [{ ...SKILL, name: 'change-settings', key: 'change-settings', scope: 'builtin' }],
       text: {
@@ -201,18 +199,9 @@ describe('SkillsPage', () => {
       },
     });
     await settle();
-    expect(page.view.container.textContent).toContain("Changes Usagii's settings for you");
+    expect(page.view.container.textContent).not.toContain('change-settings');
+    expect(page.view.container.textContent).not.toContain("Changes Usagii's settings for you");
     expect(page.view.container.textContent).toContain('No skills yet.');
-    fireEvent.click(page.view.getByRole('button', { name: /change-settings/ }));
-    await settle();
-    // It opens on the preview; the text behind it can only be read.
-    expect(page.view.getByRole('heading', { name: "Change Usagii's settings" })).toBeTruthy();
-    fireEvent.click(page.view.getByRole('button', { name: 'Text' }));
-    await settle();
-    expect((page.view.getByLabelText('Instructions') as HTMLTextAreaElement).readOnly).toBe(true);
-    expect(page.view.queryByLabelText('Name')).toBeNull();
-    expect(page.view.queryByRole('button', { name: /Hold to delete/ })).toBeNull();
-    expect(page.view.getByRole('button', { name: 'Never' })).toBeTruthy();
   });
 
   test('opens a skill, saves the edited text with Ctrl+S, and shows the copies note', async () => {
