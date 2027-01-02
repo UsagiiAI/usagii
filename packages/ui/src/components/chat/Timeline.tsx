@@ -491,6 +491,7 @@ export function Timeline(props: TimelineProps): JSX.Element {
       <SmartScrollArea
         class="flex-1 min-h-0"
         viewportClass="ura-chat-feed"
+        gradientFade
         viewportRef={(el) => {
           scrollEl = el;
         }}

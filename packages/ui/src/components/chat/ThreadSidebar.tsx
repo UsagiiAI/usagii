@@ -1345,7 +1345,8 @@ export function ThreadSidebar(props: ThreadSidebarProps): JSX.Element {
       <div class="ura-scrollbar-frame ura-sidebar-scroll flex-1 min-h-0 flex flex-col">
         <div
           ref={listEl}
-          class="ura-scrollbar-viewport flex-1 min-h-0 overflow-y-auto flex flex-col gap-1"
+          data-axis="block"
+          class="ura-scrollbar-viewport ura-gradient-scroll flex-1 min-h-0 overflow-y-auto flex flex-col gap-1"
         >
           <Show
             when={props.session.searchQuery().trim().length > 0}
