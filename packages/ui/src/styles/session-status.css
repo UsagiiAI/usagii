@@ -228,42 +228,6 @@ button.ura-sidebar-empty:focus-visible {
   transform: rotate(180deg);
 }
 
-/* The list fades out under the tool row as it scrolls: nothing at the top, full after 28px. */
-.ura-sidebar-scroll {
-  timeline-scope: --ura-sidebar-scroll;
-}
-
-.ura-sidebar-scroll > .ura-scrollbar-viewport {
-  scroll-timeline: --ura-sidebar-scroll block;
-}
-
-.ura-sidebar-scroll::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto -6px;
-  z-index: 1;
-  block-size: 28px;
-  background: linear-gradient(
-    var(--ura-bg-subtle),
-    color-mix(in srgb, var(--ura-bg-subtle) 70%, transparent) 40%,
-    transparent
-  );
-  opacity: 0;
-  pointer-events: none;
-  animation: ura-sidebar-fade-in linear both;
-  animation-timeline: --ura-sidebar-scroll;
-  animation-range: 0 28px;
-}
-
-@keyframes ura-sidebar-fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
 /* Only to look at: the pointer passes through to what is under it. */
 .ura-popover-portal-surface.ura-session-card {
   inline-size: 292px;
@@ -387,4 +351,94 @@ button.ura-sidebar-empty:focus-visible {
 
 .ura-session-card-fact[data-pr="merged"] :is(svg, .ura-session-card-pr-state) {
   color: var(--ura-role-violet-fg);
+}
+
+/* GradientScrollContainer: scroll-linked start/end edge fade with zero JS scroll listeners. */
+
+@property --ura-scroll-fade-start {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
+@property --ura-scroll-fade-end {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
+.ura-gradient-scroll {
+  --ura-scroll-fade-size: clamp(16px, 8%, 32px);
+  --ura-scroll-fade-dir: to right;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+.ura-gradient-scroll[data-axis="inline"] {
+  overflow-x: auto;
+  overflow-y: hidden;
+  --ura-scroll-fade-dir: to right;
+}
+
+.ura-gradient-scroll[data-axis="inline"]:dir(rtl) {
+  --ura-scroll-fade-dir: to left;
+}
+
+.ura-gradient-scroll[data-axis="block"],
+.ura-sidebar-scroll > .ura-gradient-scroll {
+  overflow-x: hidden;
+  overflow-y: auto;
+  --ura-scroll-fade-dir: to bottom;
+}
+
+@supports (animation-timeline: scroll()) {
+  .ura-gradient-scroll {
+    -webkit-mask-image: linear-gradient(
+      var(--ura-scroll-fade-dir),
+      transparent 0%,
+      #000 var(--ura-scroll-fade-start),
+      #000 calc(100% - var(--ura-scroll-fade-end)),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      var(--ura-scroll-fade-dir),
+      transparent 0%,
+      #000 var(--ura-scroll-fade-start),
+      #000 calc(100% - var(--ura-scroll-fade-end)),
+      transparent 100%
+    );
+    animation:
+      ura-scroll-fade-in linear both,
+      ura-scroll-fade-out linear both;
+    animation-range:
+      0px min(48px, 8%),
+      calc(100% - min(48px, 8%)) 100%;
+  }
+
+  .ura-gradient-scroll[data-axis="inline"] {
+    animation-timeline: scroll(self inline);
+  }
+
+  .ura-gradient-scroll[data-axis="block"],
+  .ura-sidebar-scroll > .ura-gradient-scroll {
+    animation-timeline: scroll(self block);
+  }
+}
+
+@keyframes ura-scroll-fade-in {
+  from {
+    --ura-scroll-fade-start: 0%;
+  }
+  to {
+    --ura-scroll-fade-start: var(--ura-scroll-fade-size);
+  }
+}
+
+@keyframes ura-scroll-fade-out {
+  from {
+    --ura-scroll-fade-end: var(--ura-scroll-fade-size);
+  }
+  to {
+    --ura-scroll-fade-end: 0%;
+  }
 }

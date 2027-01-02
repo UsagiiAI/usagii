@@ -13,6 +13,8 @@ export interface SmartScrollAreaProps {
   readonly afterViewport?: JSX.Element;
   readonly watch?: () => unknown;
   readonly ariaLabel?: string;
+  /** Applies the `GradientScrollContainer` scroll-linked mask to the viewport while keeping the scrollbar above it. */
+  readonly gradientFade?: boolean;
   readonly children: JSX.Element;
 }
 
@@ -86,7 +88,12 @@ export function SmartScrollArea(props: SmartScrollAreaProps): JSX.Element {
           props.viewportRef?.(el);
         }}
         aria-label={props.ariaLabel}
-        class={`ura-scrollbar-viewport flex-1 min-h-0 overflow-y-auto ${props.viewportClass ?? ''}`}
+        data-axis={props.gradientFade ? 'block' : undefined}
+        class={cn(
+          'ura-scrollbar-viewport flex-1 min-h-0 overflow-y-auto',
+          props.gradientFade && 'ura-gradient-scroll',
+          props.viewportClass,
+        )}
         onScroll={handleViewportScroll}
       >
         {props.children}
