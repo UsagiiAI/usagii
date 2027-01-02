@@ -95,6 +95,39 @@
   color: var(--ura-accent-fg);
 }
 
+/* Non-destructive Markdown highlights painted via CSS Custom Highlight API (`markdown-marks.ts`). */
+::highlight(ura-composer-md-syntax) {
+  color: var(--ura-fg-muted);
+}
+
+::highlight(ura-composer-md-heading) {
+  color: var(--ura-accent-fg);
+}
+
+::highlight(ura-composer-md-strong) {
+  color: var(--ura-fg-primary);
+  background-color: color-mix(in srgb, var(--ura-accent-fg) 10%, transparent);
+}
+
+::highlight(ura-composer-md-emphasis) {
+  text-decoration: underline dotted color-mix(in srgb, var(--ura-fg-muted) 70%, transparent);
+}
+
+::highlight(ura-composer-md-strike) {
+  color: var(--ura-fg-muted);
+  text-decoration: line-through;
+}
+
+::highlight(ura-composer-md-code) {
+  color: var(--ura-role-violet-fg);
+  background-color: var(--ura-element-fill-hover);
+}
+
+::highlight(ura-composer-md-link) {
+  color: var(--ura-accent-fg);
+  text-decoration: underline;
+}
+
 /* The file that keeps a `!cmd` from running; the notice above the composer says why. */
 .ura-chat-inline-chip[data-refused] .ura-chat-ref-chip-label > span:last-child {
   text-decoration: underline wavy var(--ura-safety-warning-fg) 1px;
