@@ -7,7 +7,7 @@ import {
   type ActionCardItem,
   type ActionCardLeadingAction,
 } from '../../../primitives/controls';
-import '../../../styles/settings-item-cards.css';
+import './item-card-grid.css';
 import { createCards } from './cards';
 import type { RowGlyph } from './SettingsRows';
 
